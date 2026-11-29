@@ -1,5 +1,7 @@
 package br.com.bkd.apiprinterapp.dto.user.response;
 
+import br.com.bkd.apiprinterapp.enums.UserRole;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -10,6 +12,6 @@ public record CreatedUserResponse(
          String cpf,
          String email,
          String phone,
-         UUID role,
-         LocalDateTime createdAt)
-{ }
+         UserRole role,
+         LocalDateTime createdAt
+) { }
