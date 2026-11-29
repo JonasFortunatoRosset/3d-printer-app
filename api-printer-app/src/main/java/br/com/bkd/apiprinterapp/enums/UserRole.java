@@ -1,6 +1,6 @@
 package br.com.bkd.apiprinterapp.enums;
 
-public enum Role {
+public enum UserRole {
     ADMIN,
     EMPLOYEE,
     CLIENT
