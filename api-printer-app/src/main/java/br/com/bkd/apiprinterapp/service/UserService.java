@@ -6,8 +6,8 @@ import br.com.bkd.apiprinterapp.dto.user.response.CreatedUserResponse;
 import br.com.bkd.apiprinterapp.dto.user.response.UserResponse;
 import br.com.bkd.apiprinterapp.enums.UserRole;
 import br.com.bkd.apiprinterapp.enums.UserStatus;
+import br.com.bkd.apiprinterapp.exception.ResourceNotFoundException;
 import br.com.bkd.apiprinterapp.exception.RoleNotFoundException;
-import br.com.bkd.apiprinterapp.exception.UserNotFoundException;
 import br.com.bkd.apiprinterapp.mapper.UserMapper;
 import br.com.bkd.apiprinterapp.model.Role;
 import br.com.bkd.apiprinterapp.model.User;
@@ -94,7 +94,7 @@ public class UserService {
 
     private User findById(UUID id) {
         return userRepository.findById(id)
-                .orElseThrow(() -> new UserNotFoundException("Usuário não encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("usuário", id));
     }
 
     private void updateIfPresent(String newValue, Consumer<String> setter) {

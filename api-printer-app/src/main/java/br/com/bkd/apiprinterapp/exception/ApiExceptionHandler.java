@@ -97,6 +97,11 @@ public class ApiExceptionHandler {
         return buildProblem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno", "Ocorreu um erro inesperado");
     }
 
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ProblemDetail handleInvalidRefreshToken(InvalidRefreshTokenException exception) {
+        return buildProblem(HttpStatus.UNAUTHORIZED, "Não autorizado", "Acesso negado");
+    }
+
     private ProblemDetail buildProblem(HttpStatus status, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);

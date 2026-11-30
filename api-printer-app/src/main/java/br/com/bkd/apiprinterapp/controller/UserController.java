@@ -5,6 +5,7 @@ import br.com.bkd.apiprinterapp.dto.user.request.UserRequest;
 import br.com.bkd.apiprinterapp.dto.user.response.CreatedUserResponse;
 import br.com.bkd.apiprinterapp.dto.user.response.UserResponse;
 import br.com.bkd.apiprinterapp.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -32,7 +33,7 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CreatedUserResponse createdUser(@RequestBody CreateUserRequest request) {
+    public CreatedUserResponse createdUser(@RequestBody @Valid CreateUserRequest request) {
         return userService.createUser(request);
     }
 
@@ -47,7 +48,7 @@ public class UserController {
     }
 
     @PatchMapping("/{id}")
-    public UserResponse updateUser(@PathVariable UUID id, @RequestBody UserRequest request) {
+    public UserResponse updateUser(@PathVariable UUID id, @RequestBody @Valid UserRequest request) {
         return userService.updateUser(id, request);
     }
 

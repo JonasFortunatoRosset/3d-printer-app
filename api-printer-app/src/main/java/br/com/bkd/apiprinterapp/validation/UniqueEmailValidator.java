@@ -15,12 +15,11 @@ public class UniqueEmailValidator implements ConstraintValidator<UniqueEmail, St
         this.userRepository = userRepository;
     }
 
-    // If the return is false this means that the email is not unique, else the email is unique
     @Override
     public boolean isValid(String email, ConstraintValidatorContext context) {
         if (email == null || email.isBlank()) {
-            return false;
+            return true;
         }
-        return userRepository.existsByEmail(email);
+        return !userRepository.existsByEmail(email);
     }
 }
