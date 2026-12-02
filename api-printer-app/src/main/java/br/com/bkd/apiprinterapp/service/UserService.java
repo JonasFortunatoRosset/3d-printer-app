@@ -15,6 +15,7 @@ import br.com.bkd.apiprinterapp.repository.RoleRepository;
 import br.com.bkd.apiprinterapp.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,13 +66,16 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserResponse getUserById(UUID id) {
-        return userMapper.toResponseDto(findById(id));
+    public UserResponse getUserById(UUID id, String authenticatedEmail, boolean admin) {
+        User user = findById(id);
+        checkAccess(user, authenticatedEmail, admin);
+        return userMapper.toResponseDto(user);
     }
 
     @Transactional
-    public UserResponse updateUser(UUID id, UserRequest dto) {
+    public UserResponse updateUser(UUID id, UserRequest dto, String authenticatedEmail, boolean admin) {
         User user = findById(id);
+        checkAccess(user, authenticatedEmail, admin);
         updateIfPresent(dto.name(), user::setName);
         updateIfPresent(dto.surname(), user::setSurname);
         updateIfPresent(dto.cpf(), user::setCpf);
@@ -85,8 +89,9 @@ public class UserService {
     }
 
     @Transactional
-    public void deleteUser(UUID id) {
+    public void deleteUser(UUID id, String authenticatedEmail, boolean admin) {
         User user = findById(id);
+        checkAccess(user, authenticatedEmail, admin);
         user.setStatus(UserStatus.DISABLED);
         user.setDeletedAt(LocalDateTime.now());
         userRepository.save(user);
@@ -95,6 +100,12 @@ public class UserService {
     private User findById(UUID id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("usuário", id));
+    }
+
+    private void checkAccess(User user, String authenticatedEmail, boolean admin) {
+        if (!admin && !user.getEmail().equals(authenticatedEmail)) {
+            throw new AccessDeniedException("O usuário só pode acessar os próprios dados");
+        }
     }
 
     private void updateIfPresent(String newValue, Consumer<String> setter) {

@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -46,6 +47,7 @@ public class ServicesPrinterController {
         return servicesPrinterService.getServicesPrinterById(id);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CreatedServicesPrinterResponse createServicesPrinter(
@@ -53,6 +55,7 @@ public class ServicesPrinterController {
         return servicesPrinterService.createServicesPrinter(servicesPrinterDto);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @PutMapping("/{id}")
     public ServicesPrinterResponse updateServicesPrinter(
             @PathVariable UUID id,
@@ -60,6 +63,7 @@ public class ServicesPrinterController {
         return servicesPrinterService.updateServicesPrinter(id, servicesPrinterDto);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteServicesPrinter(@PathVariable UUID id) {
