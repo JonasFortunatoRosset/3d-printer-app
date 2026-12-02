@@ -7,6 +7,7 @@ import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -74,6 +75,12 @@ public class ApiExceptionHandler {
     public ProblemDetail handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException exception) {
         return buildProblem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Tipo de conteúdo não suportado",
                 "Envie o corpo da requisição no formato application/json");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException exception) {
+        return buildProblem(HttpStatus.FORBIDDEN, "Acesso negado",
+                "Você não tem permissão para realizar esta operação");
     }
 
     @ExceptionHandler(ConflictException.class)
