@@ -14,6 +14,8 @@ import java.util.UUID;
 @Repository
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
+    boolean existsByEnergyTariffId(UUID energyTariffId);
+
     @Query("""
             select o from Order o
             where (:status is null or o.status = :status)

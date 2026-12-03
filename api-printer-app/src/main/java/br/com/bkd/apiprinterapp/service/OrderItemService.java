@@ -13,17 +13,19 @@ import br.com.bkd.apiprinterapp.model.Material;
 import br.com.bkd.apiprinterapp.model.Order;
 import br.com.bkd.apiprinterapp.model.OrderItem;
 import br.com.bkd.apiprinterapp.model.Printer;
+import br.com.bkd.apiprinterapp.model.EnergyTariff;
+import br.com.bkd.apiprinterapp.repository.EnergyTariffRepository;
 import br.com.bkd.apiprinterapp.repository.MaterialRepository;
 import br.com.bkd.apiprinterapp.repository.OrderItemRepository;
 import br.com.bkd.apiprinterapp.repository.OrderRepository;
 import br.com.bkd.apiprinterapp.repository.PrinterRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -39,21 +41,21 @@ public class OrderItemService {
     private final OrderRepository orderRepository;
     private final MaterialRepository materialRepository;
     private final PrinterRepository printerRepository;
+    private final EnergyTariffRepository energyTariffRepository;
     private final OrderItemMapper orderItemMapper;
-    private final BigDecimal energyPricePerKwh;
 
     public OrderItemService(OrderItemRepository orderItemRepository,
                             OrderRepository orderRepository,
                             MaterialRepository materialRepository,
                             PrinterRepository printerRepository,
-                            OrderItemMapper orderItemMapper,
-                            @Value("${app.energy.price-per-kwh}") BigDecimal energyPricePerKwh) {
+                            EnergyTariffRepository energyTariffRepository,
+                            OrderItemMapper orderItemMapper) {
         this.orderItemRepository = orderItemRepository;
         this.orderRepository = orderRepository;
         this.materialRepository = materialRepository;
         this.printerRepository = printerRepository;
+        this.energyTariffRepository = energyTariffRepository;
         this.orderItemMapper = orderItemMapper;
-        this.energyPricePerKwh = energyPricePerKwh;
     }
 
     @Transactional(readOnly = true)
@@ -118,12 +120,16 @@ public class OrderItemService {
         Order order = findOrderById(orderId);
         checkOrderIsAwaitingQuote(order);
 
+        if (order.getEnergyTariff() == null) {
+            order.setEnergyTariff(findCurrentEnergyTariff());
+        }
+
         OrderItem orderItem = findOrderItemById(orderId, itemId);
         orderItem.setMaterial(findActiveMaterial(quoteDto.materialId()));
         orderItem.setPrinter(findActivePrinter(quoteDto.printerId()));
         orderItem.setWeightGrams(quoteDto.weightGrams());
         orderItem.setPrintTimeMinutes(quoteDto.printTimeMinutes());
-        calculateCosts(orderItem);
+        calculateCosts(orderItem, order.getEnergyTariff());
 
         OrderItem savedOrderItem = orderItemRepository.save(orderItem);
         recalculateTotal(order);
@@ -148,7 +154,12 @@ public class OrderItemService {
         return orderItem.getMaterial() != null && orderItem.getMaterial().getId().equals(materialId);
     }
 
-    private void calculateCosts(OrderItem orderItem) {
+    private EnergyTariff findCurrentEnergyTariff() {
+        return energyTariffRepository.findFirstByValidFromLessThanEqualOrderByValidFromDesc(LocalDate.now())
+                .orElseThrow(() -> new BusinessRuleException("Nenhuma tarifa de energia vigente cadastrada"));
+    }
+
+    private void calculateCosts(OrderItem orderItem, EnergyTariff energyTariff) {
         Material material = orderItem.getMaterial();
         Printer printer = orderItem.getPrinter();
         BigDecimal hours = BigDecimal.valueOf(orderItem.getPrintTimeMinutes())
@@ -164,7 +175,7 @@ public class OrderItemService {
         BigDecimal energyCost = BigDecimal.valueOf(printer.getPowerWatts())
                 .divide(WATTS_PER_KILOWATT, 4, RoundingMode.HALF_UP)
                 .multiply(hours)
-                .multiply(energyPricePerKwh)
+                .multiply(energyTariff.getPricePerKwh())
                 .setScale(2, RoundingMode.HALF_UP);
 
         orderItem.setMaterialCost(materialCost);

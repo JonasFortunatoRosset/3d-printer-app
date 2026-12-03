@@ -18,6 +18,8 @@ public record OrderResponse(
         String clientName,
         UUID employeeId,
         String employeeName,
+        UUID energyTariffId,
+        BigDecimal energyPricePerKwh,
         BigDecimal totalAmount,
         LocalDate deadline,
         LocalDateTime createdAt,

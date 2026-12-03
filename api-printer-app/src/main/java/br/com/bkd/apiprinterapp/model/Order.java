@@ -43,6 +43,9 @@ public class Order {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "employee_id")
     private User employee;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "energy_tariff_id")
+    private EnergyTariff energyTariff;
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
     private LocalDate deadline;
@@ -100,6 +103,14 @@ public class Order {
 
     public void setEmployee(User employee) {
         this.employee = employee;
+    }
+
+    public EnergyTariff getEnergyTariff() {
+        return energyTariff;
+    }
+
+    public void setEnergyTariff(EnergyTariff energyTariff) {
+        this.energyTariff = energyTariff;
     }
 
     public BigDecimal getTotalAmount() {
