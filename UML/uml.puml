@@ -2,10 +2,16 @@
 skinparam classAttributeIconSize 0
 hide methods
 
-enum Role {
+enum UserRole {
  ADMIN
  EMPLOYEE
  CLIENT
+}
+
+enum UserStatus {
+ PENDING
+ APPROVED
+ DISABLED
 }
 
 enum OrderStatus {
@@ -18,11 +24,6 @@ enum OrderStatus {
  CANCELED
 }
 
-enum AddressType {
- RESIDENTIAL
- COMMERCIAL
-}
-
 enum MaterialType {
  PLA
  ABS
@@ -31,45 +32,37 @@ enum MaterialType {
  RESIN
 }
 
+class roles {
+ + id : UUID <<PK>>
+ + name : UserRole <<unique>>
+}
+
 class users {
- + id : UUID
+ + id : UUID <<PK>>
  + name : String
  + surname : String
  + cpf : String <<unique>>
  + email : String <<unique>>
  + password_hash : String
  + phone : String
- + role : Role
+ + role : UUID
+ + status : UserStatus
  + created_at : LocalDateTime
  + updated_at : LocalDateTime
  + deleted_at : LocalDateTime
 }
 
-class addresses {
- + id : UUID
- + user_id : UUID <<FK>>
- + zip_code : String
- + street : String
- + number : String
- + complement : String
- + neighborhood : String
- + city : String
- + state : String
- + address_type : AddressType
- + is_main : Boolean
-}
-
 class materials {
- + id : UUID
- + name : String
+ + id : UUID <<PK>>
+ + name : String <<unique>>
  + type : MaterialType
  + price_per_kg : BigDecimal
  + active : Boolean
 }
 
 class printers {
- + id : UUID
- + name : String
+ + id : UUID <<PK>>
+ + name : String <<unique>>
  + model : String
  + power_watts : Integer
  + cost_per_hour : BigDecimal
@@ -77,27 +70,26 @@ class printers {
 }
 
 class services {
- + id : UUID
- + name : String
+ + id : UUID <<PK>>
+ + name : String <<unique>>
  + description : String
  + price_per_hour : BigDecimal
  + active : Boolean
 }
 
 class energy_tariffs {
- + id : UUID
+ + id : UUID <<PK>>
  + price_per_kwh : BigDecimal
- + valid_from : LocalDate
+ + valid_from : LocalDate <<unique>>
 }
 
 class orders {
- + id : UUID
+ + id : UUID <<PK>>
  + title : String
  + description : String
  + status : OrderStatus
  + client_id : UUID <<FK users>>
- + employee_id : UUID <<FK users, nullable>>
- + delivery_address_id : UUID <<FK>>
+ + employee_id : UUID <<FK users>>
  + energy_tariff_id : UUID <<FK>>
  + total_amount : BigDecimal
  + deadline : LocalDate
@@ -106,46 +98,32 @@ class orders {
 }
 
 class order_items {
- + id : UUID
+ + id : UUID <<PK>>
  + order_id : UUID <<FK>>
  + material_id : UUID <<FK>>
  + printer_id : UUID <<FK>>
  + description : String
  + model_url : String
  + weight_grams : BigDecimal
- + print_time : Integer
+ + print_time_minutes : Integer
  + material_cost : BigDecimal
  + energy_cost : BigDecimal
  + printer_cost : BigDecimal
  + subtotal : BigDecimal
 }
 
-class order_services {
- + id : UUID
- + order_id : UUID <<FK>>
- + service_id : UUID <<FK>>
- + hours : BigDecimal
- + price_per_hour : BigDecimal
- + subtotal : BigDecimal
-}
-
-' Endereços do usuário
-users "1" -- "0..*" addresses : user_id
+' Papel do usuário (tracejado: relação só no JPA, sem FOREIGN KEY no banco)
+roles "1" .. "0..*" users : role
 
 ' Cliente e funcionário do pedido
 users "1" -- "0..*" orders : client_id
 users "0..1" -- "0..*" orders : employee_id
 
-' Endereço de entrega e tarifa usada no pedido
-addresses "1" -- "0..*" orders : delivery_address_id
-energy_tariffs "1" -- "0..*" orders : energy_tariff_id
+' Tarifa de energia usada no pedido (definida no orçamento)
+energy_tariffs "0..1" -- "0..*" orders : energy_tariff_id
 
-' Itens impressos do pedido
-orders "1" -- "1..*" order_items : order_id
-materials "1" -- "0..*" order_items : material_id
-printers "1" -- "0..*" order_items : printer_id
-
-' Serviços extras do pedido
-orders "1" -- "0..*" order_services : order_id
-services "1" -- "0..*" order_services : service_id
+' Itens impressos do pedido (material e impressora podem ser definidos só no orçamento)
+orders "1" -- "0..*" order_items : order_id
+materials "0..1" -- "0..*" order_items : material_id
+printers "0..1" -- "0..*" order_items : printer_id
 @enduml
